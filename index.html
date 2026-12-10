@@ -26,7 +26,7 @@
     /* ===== page chrome (UI only) ===== */
     *{box-sizing:border-box}
     html,body{margin:0;padding:0}
-    html{overflow-x:hidden;max-width:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+    html{overflow-x:hidden;max-width:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation}
     body{
         background:#f6f7f9;
         color:#12141a;
@@ -42,6 +42,8 @@
         -webkit-touch-callout:none;
         touch-action:manipulation;
     }
+    /* no double-tap zoom and no tap delay on any control */
+    button,input,textarea,select,a{touch-action:manipulation}
     .wrap{max-width:760px;width:100%;margin:0 auto;padding:18px 14px 40px;overflow-x:hidden}
     header.app{padding:8px 4px 18px}
     .brand{display:flex;align-items:center;gap:12px;width:100%;max-width:100%;min-width:0}
