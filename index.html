@@ -44,6 +44,15 @@
     }
     /* no double-tap zoom and no tap delay on any control */
     button,input,textarea,select,a{touch-action:manipulation}
+    /* iOS will not scale a document that cannot itself scroll: pin the page and let
+       #scrollPane do the scrolling, so pinching cannot resize the visual viewport */
+    html,body{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;overflow:hidden}
+    #scrollPane{
+        position:absolute;top:0;left:0;right:0;bottom:0;
+        overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+        overscroll-behavior:none;
+        padding-bottom:env(safe-area-inset-bottom);
+    }
     .wrap{max-width:760px;width:100%;margin:0 auto;padding:18px 14px 40px;overflow-x:hidden}
     header.app{padding:8px 4px 18px}
     .brand{display:flex;align-items:center;gap:12px;width:100%;max-width:100%;min-width:0}
@@ -220,7 +229,9 @@
         font-family: Arial, Helvetica, sans-serif;
         font-weight: bold;
         font-size: 26px;
-        line-height: 1.2;
+        /* one fixed line box, shared with the personal data block: same vertical
+           rhythm in both blocks, and the card keeps its exact 587px height */
+        line-height: 31.2px;
     }
     .personal-data {
         flex: 1 1 auto;
@@ -228,8 +239,12 @@
         padding: 0;
         font-family: Arial, Helvetica, sans-serif;
         font-weight: bold;
-        font-size: 28px;
-        line-height: 1.35;
+        /* 25px is the largest size at which the longest realistic line still fits
+           the column (COGNOME : MOHAMED MAHMOUD HEMIDA with LUOGO DI NASCITA : CESANO
+           MADERNO and a 16-character C.F.), so all five lines render at one size
+           and the block never shrinks line by line */
+        font-size: 25px;
+        line-height: 31.2px;
     }
     .personal-data div {
         white-space: nowrap;
@@ -253,6 +268,7 @@
 </style>
 </head>
 <body>
+<div id="scrollPane">
 <div class="wrap">
 
     <header class="app">
@@ -282,12 +298,12 @@
         </div>
         <div class="field">
             <label for="fAddr1">العنوان <span class="lat">— ١</span></label>
-            <input type="text" dir="ltr" id="fAddr1" readonly value="Via Lombardia 34, 20811 CESANO" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-gramm="false">
+            <input type="text" dir="ltr" id="fAddr1" readonly value="Via Lombardia 34, 20811" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-gramm="false">
         </div>
         <div class="fieldgroup">
             <div class="field">
                 <label for="fAddr2">العنوان <span class="lat">— ٢</span></label>
-                <input type="text" dir="ltr" id="fAddr2" readonly value="MADERNO- MB" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-gramm="false">
+                <input type="text" dir="ltr" id="fAddr2" readonly value="CESANO MADERNO (MB)" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" data-gramm="false">
             </div>
             <div class="field">
                 <label for="fPiva"><span class="lat">P. IVA</span></label>
@@ -345,8 +361,8 @@
                                 <div class="title" id="cTitle">ISOLA GRUPPO</div>
                                 <div class="subtitle" id="cSubtitle">COSTRUZIONE SRL</div>
                                 <div class="details">
-                                    <div id="cAddr1">Via Lombardia 34, 20811 CESANO</div>
-                                    <div id="cAddr2">MADERNO- MB</div>
+                                    <div id="cAddr1">Via Lombardia 34, 20811</div>
+                                    <div id="cAddr2">CESANO MADERNO (MB)</div>
                                     <div id="cPiva">P. Iva e 13125560964</div>
                                 </div>
                             </div>
@@ -390,6 +406,7 @@
         </div>
     </section>
 
+</div>
 </div>
 
 <div id="exportHolder" aria-hidden="true"></div>
@@ -747,6 +764,32 @@
         } catch(e){}
         btn.style.display = 'none';
     }
+
+    /* ===== no zoom: block WebKit's own pinch gestures and two-finger drags =====
+       iOS Safari ignores user-scalable=no for pinch, so the page has to refuse the
+       gesture itself. One finger still scrolls; taps, the photo picker, the download
+       button and text selection inside the fields are untouched. */
+    ['gesturestart','gesturechange','gestureend'].forEach(function(name){
+        document.addEventListener(name, function(e){ e.preventDefault(); }, { passive: false });
+    });
+    document.addEventListener('touchmove', function(e){
+        if(e.touches && e.touches.length > 1){ e.preventDefault(); }
+    }, { passive: false });
+    /* a second finger landing is refused before the gesture can start, and a double
+       tap cannot zoom either; one-finger taps and scrolling are unaffected */
+    document.addEventListener('touchstart', function(e){
+        if(e.touches && e.touches.length > 1){ e.preventDefault(); }
+    }, { passive: false });
+    document.addEventListener('dblclick', function(e){ e.preventDefault(); }, { passive: false });
+
+    /* with the page pinned, keep the field the user is typing in visible */
+    [].slice.call(document.querySelectorAll('.field input[type=text]')).forEach(function(el){
+        el.addEventListener('focus', function(){
+            setTimeout(function(){
+                try{ el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }catch(err){}
+            }, 300);
+        });
+    });
 
     $('btnDownload').addEventListener('click', exportPng);
 
